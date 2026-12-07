@@ -1,0 +1,25 @@
+.auth-container {
+  width: 320px;
+  margin: 80px auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.auth-container input {
+  padding: 10px;
+}
+
+.auth-container button {
+  padding: 10px;
+  cursor: pointer;
+}
+
+.error-message {
+  color: red;
+}
+
+.switch-button {
+  background: transparent;
+  border: none;
+}

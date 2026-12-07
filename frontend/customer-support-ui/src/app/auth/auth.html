@@ -1,0 +1,44 @@
+<div class="auth-container">
+  <h2>
+    {{ isRegisterMode() ? 'Register' : 'Login' }}
+  </h2>
+
+  <input
+    type="email"
+    placeholder="Email"
+    [ngModel]="email()"
+    (ngModelChange)="email.set($event)"
+  />
+
+  <input
+    type="password"
+    placeholder="Password"
+    [ngModel]="password()"
+    (ngModelChange)="password.set($event)"
+    (keyup.enter)="submit()"
+  />
+
+  <button
+    class="submit-button"
+    (click)="submit()"
+  >
+    {{ isRegisterMode() ? 'Create account' : 'Login' }}
+  </button>
+
+  @if (errorMessage()) {
+    <div class="error-message">
+      {{ errorMessage() }}
+    </div>
+  }
+
+  <button
+    class="switch-button"
+    (click)="toggleMode()"
+  >
+    {{
+      isRegisterMode()
+        ? 'Already have an account? Login'
+        : 'No account? Register'
+    }}
+  </button>
+</div>

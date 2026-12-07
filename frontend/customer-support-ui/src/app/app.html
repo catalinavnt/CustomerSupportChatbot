@@ -1,0 +1,77 @@
+<nav class="navbar">
+  <div class="logo">TechStore</div>
+
+  <div class="nav-links">
+    <a href="#">Home</a>
+    <a href="#products">Products</a>
+    <a href="#faq">FAQ</a>
+    <a href="#contact">Contact</a>
+
+    @if (authService.isAuthenticated()) {
+      <button class="auth-nav-button" (click)="logout()">
+        Logout
+      </button>
+    } @else {
+      <a href="#auth" class="auth-nav-link">
+        Login
+      </a>
+    }
+  </div>
+</nav>
+
+<section class="hero">
+  <h1>Smart tech. Simple shopping.</h1>
+  <p>Discover reliable technology for work, gaming and everyday life.</p>
+
+  <a href="#products" class="primary-button">
+    Shop now
+  </a>
+</section>
+
+<section id="products" class="products-section">
+  <h2>Featured Products</h2>
+
+  <div class="products">
+    <div class="product-card">
+      <h3>Wireless Headphones</h3>
+      <p>High-quality wireless headphones with noise cancellation.</p>
+      <strong>449 RON</strong>
+    </div>
+
+    <div class="product-card">
+      <h3>Mechanical Keyboard</h3>
+      <p>Compact mechanical keyboard designed for work and gaming.</p>
+      <strong>299 RON</strong>
+    </div>
+
+    <div class="product-card">
+      <h3>Wireless Mouse</h3>
+      <p>Ergonomic wireless mouse with adjustable DPI.</p>
+      <strong>199 RON</strong>
+    </div>
+  </div>
+</section>
+
+<section id="faq" class="info-section">
+  <h2>Frequently Asked Questions</h2>
+
+  <p><strong>How long does delivery take?</strong></p>
+  <p>Standard delivery takes 1–3 business days.</p>
+
+  <p><strong>Can I return a product?</strong></p>
+  <p>Yes. Products can be returned within 30 days.</p>
+</section>
+
+<section id="contact" class="info-section">
+  <h2>Contact</h2>
+  <p>Email: support@techstore.example</p>
+</section>
+
+<app-chat></app-chat>
+
+@if (!authService.isAuthenticated()) {
+  <div id="auth">
+    <app-auth></app-auth>
+  </div>
+}
+
