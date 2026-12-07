@@ -74,10 +74,12 @@ Current customer message:
             "intent": "knowledge"
         }
 
-    intent = result.get("intent")
+    intent = result.get("intent") if isinstance(result, dict) else None
 
-    if intent not in ALLOWED_INTENTS:
-        intent = "knowledge"
+    if not isinstance(intent, str) or intent not in ALLOWED_INTENTS:
+        return {
+            "intent": "knowledge"
+        }
 
     return {
         "intent": intent

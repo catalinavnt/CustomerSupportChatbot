@@ -34,6 +34,8 @@ def generate_rag_response(question: str, history: list | None = None) -> dict:
 
         all_results.extend(query_results)
 
+    all_results.sort(key=lambda result: result["distance"])
+
     results = []
     seen_texts = set()
 

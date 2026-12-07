@@ -70,13 +70,15 @@ Current customer question:
 
     try:
         result = json.loads(raw_response)
-
-        queries = result.get("queries", [])
-
-        if queries:
-            return queries
-
     except json.JSONDecodeError:
-        pass
+        return [question]
 
-    return [question]
+    queries = result.get("queries") if isinstance(result, dict) else None
+
+    if not isinstance(queries, list) or not queries:
+        return [question]
+
+    if any(not isinstance(query, str) or not query.strip() for query in queries):
+        return [question]
+
+    return [query.strip() for query in queries[:3]]
