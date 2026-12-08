@@ -2,6 +2,10 @@
 
 Customer support demo built with Angular, FastAPI, Ollama and ChromaDB. It combines public knowledge-base answers with authenticated, user-scoped order lookup.
 
+![TechStore chat showing a successful lookup for order #12345 and a generic not-found response for order #54321](docs/images/order-lookup-demo.png)
+
+*The signed-in demo user can view order #12345. Order #54321 belongs to another account, so the chatbot returns no order details.*
+
 ## Features
 
 - Angular chat UI with source display, loading states and authentication.
@@ -88,22 +92,61 @@ Compose uses `http://host.docker.internal:11434` for Ollama. On your host, check
 
 ## Demo orders
 
-On a **fresh demo database**, register two disposable accounts through the UI or `/docs` before seeding orders. The current seed script assigns order `12345` to user ID `1` and order `54321` to user ID `2`; it does not create user accounts or look them up by email.
+Start the backend using the quick start, then seed the demo accounts and orders:
 
 ```powershell
 docker compose exec backend python -m app.seed_orders
 ```
 
-Use the first account to ask about order `12345`, then ask about `54321` to demonstrate user-scoped access. On an existing database, confirm the user IDs first. The seed script replaces these two demo orders when run again. All seeded order data is fictional.
+Choose a disposable password when prompted. New demo accounts created in the
+same run use that password. Existing demo accounts keep their passwords.
+
+| Demo account | Order |
+| --- | --- |
+| `demo.alex@example.com` | `#12345` |
+| `demo.sam@example.com` | `#54321` |
+
+The seed script finds accounts by email and uses their actual database IDs.
+You can rerun it without creating duplicates. If either order ID already
+belongs to another account, the seed stops and leaves the existing orders in
+place. All demo order data is fictional.
+
+### Use a separate demo database
+
+If an existing database already uses the demo order IDs, add this volume
+under the backend service in a local `docker-compose.override.yml` at the
+project root:
+
+```yaml
+services:
+  backend:
+    volumes:
+      - ./backend/data/demo:/app/data
+```
+
+This puts the demo SQLite database and Chroma index in a separate directory.
+Restart the backend with the override, then seed and index that directory:
+
+```powershell
+docker compose -f docker-compose.yml -f docker-compose.override.yml up -d --force-recreate backend
+docker compose -f docker-compose.yml -f docker-compose.override.yml exec backend python -m app.seed_orders
+docker compose -f docker-compose.yml -f docker-compose.override.yml exec backend python -m app.rag.ingest
+```
+
+To switch back to the original data directory, run:
+
+```powershell
+docker compose -f docker-compose.yml up -d --force-recreate backend
+```
 
 ## Example walkthrough
 
 1. As a guest, ask: `What warranty do the wireless headphones have?`
 2. Ask a follow-up: `How much are they?`
 3. Ask: `Where is order #12345?` The guest should be asked to log in.
-4. Log in with the first seeded demo user and repeat the order question.
+4. Log in as `demo.alex@example.com` and repeat the order question.
 5. Ask: `Who is the carrier?`
-6. Request the other demo user's order to demonstrate access isolation.
+6. Ask about order `#54321` to verify that Alex cannot see Sam's order details.
 
 ## Configuration
 
@@ -135,7 +178,7 @@ Edit Markdown documents in `backend/knowledge/`, then rerun:
 docker compose exec backend python -m app.rag.ingest
 ```
 
-Ingestion recreates the collection; it is not an incremental or atomic index update. It needs the embedding model to be available. Generated SQLite and Chroma data stay under `backend/data/` and are excluded from Git.
+Ingestion creates the collection on first run and recreates it on subsequent runs. The rebuild needs the embedding model and runs as a manual batch operation. Generated SQLite and Chroma data stay under `backend/data/` and are excluded from Git.
 
 Backend source is copied into its Docker image. After changing Python code, rebuild it:
 
@@ -163,20 +206,28 @@ Stop the containers with `docker compose down`. The bind-mounted local data rema
 
 Use `/docs` for request schemas and manual API testing.
 
-## Development and verification status
+## Backend tests
 
-This is a portfolio demo, not a production-ready deployment. The repository currently has Angular starter tests, but no backend test suite or CI workflow. Some starter test expectations still need adapting to the application. Do not treat their presence as a passing verification suite.
+Run the regression tests from the project root using Docker:
 
-Recommended next work:
+```powershell
+docker compose build backend
+docker compose run --rm --no-deps backend sh -c "python -m pip install -r requirements-test.txt && python -m unittest discover -s tests -v"
+```
 
-- Automated tests for authentication, user isolation, guest transfer and rate limits.
-- Stronger validation of LLM classifier/query-rewriter output shapes.
-- Correct missing-token handling on the protected history endpoint.
-- Reliable demo account seeding independent of numeric user IDs.
-- Global retrieval-result ranking before source selection.
-- Frontend session-state handling when authentication changes.
+The six tests cover the missing-token response, LLM output validation and
+fallbacks, the query limit, and RAG source ranking. They use mocked model calls
+and need no running Ollama service or existing Chroma index. The
+[Backend tests workflow](.github/workflows/backend-tests.yml) runs them with
+Python 3.12 for pushes to `main` and pull requests targeting `main`.
 
-Other demo constraints include SQLite persistence, five-digit demo order IDs, non-streaming LLM responses and manual index refresh. Prompts encourage grounded answers but do not guarantee factual correctness. This clean publication commit does not claim that Docker startup or live Ollama responses were verified on a clean machine.
+## Demo limitations
+
+The local demo uses SQLite, five-digit demo order IDs, process-local rate
+limits, non-streaming responses, and a manually refreshed knowledge index.
+The frontend includes Angular starter tests. The CI workflow currently
+covers the backend regression suite. Further coverage could include
+cross-user data isolation, guest conversation transfer, and rate limiting.
 
 ## Portfolio purpose
 
