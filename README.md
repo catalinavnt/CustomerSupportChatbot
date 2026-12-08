@@ -6,6 +6,8 @@ Customer support demo built with Angular, FastAPI, Ollama and ChromaDB. It combi
 
 *The signed-in demo user can view order #12345. Order #54321 belongs to another account, so the chatbot returns no order details.*
 
+[Download the 68-second demo (MP4)](docs/customer-support-chatbot-demo.mp4)
+
 ## Features
 
 - Angular chat UI with source display, loading states and authentication.
