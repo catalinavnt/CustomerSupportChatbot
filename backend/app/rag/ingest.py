@@ -5,6 +5,8 @@ import chromadb
 import requests
 from dotenv import load_dotenv
 
+from chromadb.errors import NotFoundError
+
 load_dotenv()
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
@@ -105,7 +107,7 @@ def ingest():
         client.delete_collection(
             name="customer_support"
         )
-    except ValueError:
+    except NotFoundError:
         pass
 
     collection = client.create_collection(
