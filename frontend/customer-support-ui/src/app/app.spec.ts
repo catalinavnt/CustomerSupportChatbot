@@ -1,23 +1,62 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { App } from './app';
+import { By } from '@angular/platform-browser';
+import { provideRouter } from '@angular/router';
 
-describe('App', () => {
+import { App } from './app';
+import { Chat } from './chat/chat';
+
+describe('Storefront', () => {
   beforeEach(async () => {
+    sessionStorage.clear();
+
     await TestBed.configureTestingModule({
       imports: [App],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
   });
 
-  it('should create the app', () => {
-    const fixture = TestBed.createComponent(App);
-    const app = fixture.componentInstance;
-    expect(app).toBeTruthy();
+  afterEach(() => {
+    sessionStorage.clear();
   });
 
-  it('should render title', async () => {
+  it('renders the storefront title', () => {
     const fixture = TestBed.createComponent(App);
-    await fixture.whenStable();
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h1')?.textContent).toContain('Hello, customer-support-ui');
+    fixture.detectChanges();
+
+    const page: HTMLElement = fixture.nativeElement;
+    expect(page.querySelector('h1')?.textContent)
+      .toContain('Smart tech. Simple shopping.');
+  });
+
+  it('clears the visible chat and session when the user clicks Logout', () => {
+    sessionStorage.setItem('access_token', 'test-token');
+
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+
+    const chat: Chat = fixture.debugElement.query(By.directive(Chat)).componentInstance;
+    chat.toggleChat();
+    chat.messages.set([{ sender: 'bot', text: 'Private order details' }]);
+    chat.conversationId.set(42);
+    sessionStorage.setItem('conversation_id', '42');
+    fixture.detectChanges();
+
+    const page: HTMLElement = fixture.nativeElement;
+    expect(page.textContent).toContain('Private order details');
+
+    page.querySelector<HTMLButtonElement>('.auth-nav-button')!.click();
+    fixture.detectChanges();
+
+    expect(page.textContent).not.toContain('Private order details');
+    expect(page.textContent).toContain('How can I help you today?');
+    expect(chat.conversationId()).toBeNull();
+    expect(sessionStorage.getItem('access_token')).toBeNull();
+    expect(sessionStorage.getItem('conversation_id')).toBeNull();
   });
 });
