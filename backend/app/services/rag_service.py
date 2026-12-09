@@ -11,27 +11,8 @@ def generate_rag_response(question: str, history: list | None = None) -> dict:
 
     all_results = []
 
-    specific_terms = [
-        "wireless headphones",
-        "mechanical keyboard",
-        "wireless mouse",
-    ]
-
     for search_query in search_queries:
-
-        top_k = 5
-
-        if any(
-            term in search_query.lower()
-            for term in specific_terms
-        ):
-            top_k = 2
-
-        query_results = retrieve(
-            search_query,
-            top_k=top_k
-        )
-
+        query_results = retrieve(search_query, top_k=5)
         all_results.extend(query_results)
 
     all_results.sort(key=lambda result: result["distance"])
