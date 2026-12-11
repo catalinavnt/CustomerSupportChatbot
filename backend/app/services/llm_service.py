@@ -21,6 +21,8 @@ MODEL_NAME = os.getenv(
     "qwen3:8b"
 )
 
+OLLAMA_THINK = os.getenv("OLLAMA_THINK", "false").strip().lower() == "true"
+
 def generate_response(
     message: str,
     system_prompt: str | None = None
@@ -55,6 +57,7 @@ def generate_response(
                 "content": message
             }
         ],
+        "think": OLLAMA_THINK,
         "stream": False
     }
 

@@ -92,7 +92,7 @@ class RegressionTests(unittest.TestCase):
             ),
             patch(
                 "app.services.rag_service.generate_response",
-                return_value="Test answer",
+                return_value="Test answer [source: returns.md]",
             ),
         ):
             result = generate_rag_response("What is your return policy?")

@@ -1,3 +1,5 @@
+import re
+
 from app.rag.retriever import retrieve
 from app.services.llm_service import generate_response
 from app.services.query_rewriter import rewrite_query
@@ -60,6 +62,11 @@ Do not invent store information.
 If the answer is not contained in the provided information,
 say that you do not have enough information.
 
+Cite each factual claim using [source: filename], copying the filename
+exactly from the matching Source line in Store information.
+If the answer uses information from two documents, cite both.
+Cite only documents that support the answer.
+
 Conversation history:
 {history_text if history_text else "No previous conversation."}
 
@@ -72,18 +79,16 @@ Customer question:
 
     answer = generate_response(prompt)
 
-    best_distance = results[0]["distance"]
-
+    available_sources = {result["source"] for result in results}
+    citation_pattern = r"[ \t]*\[source:\s*([^\]\r\n]+)\]"
     sources = []
 
-    for result in results:
-        if result["distance"] <= best_distance + 0.05:
-            source = result["source"]
-
-            if source not in sources:
-                sources.append(source)
+    for match in re.finditer(citation_pattern, answer, re.IGNORECASE):
+        source = match.group(1).strip()
+        if source in available_sources and source not in sources:
+            sources.append(source)
 
     return {
-        "response": answer,
-        "sources": sources
+        "response": re.sub(citation_pattern, "", answer, flags=re.IGNORECASE).strip(),
+        "sources": sources,
     }
