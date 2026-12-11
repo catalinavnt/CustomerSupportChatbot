@@ -40,6 +40,10 @@ from app.http_middleware import (
 )
 from app.observability import configure_logging
 
+from fastapi.responses import JSONResponse
+
+from app.errors import OllamaUnavailableError
+
 load_dotenv()
 
 configure_logging()
@@ -51,6 +55,18 @@ FRONTEND_URL = os.getenv(
 app = FastAPI(
     title="AI Customer Support API"
 )
+
+@app.exception_handler(OllamaUnavailableError)
+async def handle_ollama_unavailable(_request, _exc):
+    return JSONResponse(
+        status_code=503,
+        content={
+            "detail": (
+                "The support assistant is temporarily unavailable. "
+                "Please try again in a moment."
+            )
+        },
+    )
 
 app.add_middleware(RateLimitMiddleware)
 app.add_middleware(RequestLoggingMiddleware)

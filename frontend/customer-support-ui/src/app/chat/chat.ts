@@ -174,7 +174,9 @@ export class Chat implements OnInit {
                 ? 'Your session has expired. Please sign in again.'
                 : error.status === 429
                   ? 'Too many messages. Please wait a minute before trying again.'
-                  : 'Sorry, something went wrong.'
+                  : error.status === 503
+                    ? 'The support assistant is temporarily unavailable. Please try again in a moment.'
+                    : 'Sorry, something went wrong.'
             }
           ]);
 

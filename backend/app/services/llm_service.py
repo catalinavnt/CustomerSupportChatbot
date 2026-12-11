@@ -5,6 +5,8 @@ import time
 
 from app.observability import log_event
 
+from app.errors import OllamaUnavailableError
+
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -87,6 +89,9 @@ def generate_response(
                 2,
             ),
         )
+
+        if isinstance(exc, requests.exceptions.RequestException):
+            raise OllamaUnavailableError() from exc
 
         raise
 

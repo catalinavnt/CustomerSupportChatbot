@@ -4,6 +4,7 @@ from pathlib import Path
 import chromadb
 import requests
 from dotenv import load_dotenv
+from app.errors import OllamaUnavailableError
 
 load_dotenv()
 
@@ -28,20 +29,20 @@ MAX_DISTANCE = 1.2
 
 
 def get_embedding(text: str) -> list[float]:
-    response = requests.post(
-        f"{OLLAMA_BASE_URL}/api/embed",
-        json={
-            "model": EMBEDDING_MODEL,
-            "input": text
-        },
-        timeout=120
-    )
+    try:
+        response = requests.post(
+            f"{OLLAMA_BASE_URL}/api/embed",
+            json={
+                "model": EMBEDDING_MODEL,
+                "input": text,
+            },
+            timeout=120,
+        )
+        response.raise_for_status()
+    except requests.exceptions.RequestException as exc:
+        raise OllamaUnavailableError() from exc
 
-    response.raise_for_status()
-
-    data = response.json()
-
-    return data["embeddings"][0]
+    return response.json()["embeddings"][0]
 
 
 def retrieve(query: str, top_k: int = 3) -> list[dict]:
