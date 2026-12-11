@@ -159,14 +159,18 @@ Copy `backend/.env.example` to `backend/.env` and set:
 | `JWT_SECRET_KEY` | Required random signing secret; no default |
 | `OLLAMA_BASE_URL` | Host default `http://localhost:11434`; overridden by Compose |
 | `OLLAMA_MODEL` | `qwen3:8b` |
+| `OLLAMA_THINK` | `false` by default. Set to `true` to enable thinking on supported Ollama models. |
 | `EMBEDDING_MODEL` | `nomic-embed-text` |
 | `CHROMA_PATH` | `data/chroma` |
+| `FRONTEND_URL` | Allowed frontend origin, default `http://localhost:4200` |
 | `LOGIN_RATE_LIMIT_PER_MINUTE` | `5` |
 | `REGISTER_RATE_LIMIT_PER_MINUTE` | `3` |
 | `CHAT_RATE_LIMIT_PER_MINUTE` | `10` |
 | `LOG_LEVEL` | `INFO` |
 
-CORS currently allows `http://localhost:4200` and `http://127.0.0.1:4200` in `app/main.py`. The `FRONTEND_URL` variable is currently not wired into that allowlist.
+The frontend reads the API address from `frontend/customer-support-ui/public/config.json`. Set `FRONTEND_URL` to the exact origin of the frontend so the backend allows its requests through CORS.
+
+The demo defaults to `OLLAMA_THINK=false` to reduce response latency. To compare speed and answer quality, run the RAG evaluation with both settings while keeping the model and Chroma index the same. Apply each change to `backend/.env` with `docker compose up -d backend` before running the evaluation.
 
 Rate limits apply per client IP and endpoint over a rolling 60-second window. Failed requests count. Exceeding a limit returns HTTP `429` and a `Retry-After` header. Clients sharing an IP share its quota. Counters are process-local and reset on restart; multiple workers or replicas require a shared limiter or gateway. Configure trusted proxy addresses correctly if deploying behind a proxy.
 
@@ -196,6 +200,17 @@ docker compose logs --tail 100 backend
 
 Stop the containers with `docker compose down`. The bind-mounted local data remains on disk.
 
+### If Ollama is unavailable
+
+If an HTTP request to Ollama fails while preparing a chat response or retrieving
+embeddings, the API returns `503 Service Unavailable`. The chat shows:
+
+> The support assistant is temporarily unavailable. Please try again in a moment.
+
+For local development, open `http://localhost:11434/api/version` to check whether
+Ollama is running. Once it responds, retry the chat message. If a request stalls,
+the message appears after the request timeout expires.
+
 ## API
 
 | Method | Path | Purpose |
@@ -217,19 +232,51 @@ docker compose build backend
 docker compose run --rm --no-deps backend sh -c "python -m pip install -r requirements-test.txt && python -m unittest discover -s tests -v"
 ```
 
-The six tests cover the missing-token response, LLM output validation and
-fallbacks, the query limit, and RAG source ranking. They use mocked model calls
-and need no running Ollama service or existing Chroma index. The
-[Backend tests workflow](.github/workflows/backend-tests.yml) runs them with
-Python 3.12 for pushes to `main` and pull requests targeting `main`.
+The backend suite covers authorization for orders and conversations, guest chat
+transfer, rate limiting, missing tokens, validation of model output, and RAG
+source selection. It uses mocked model calls and requires neither Ollama nor an
+existing Chroma index. The [Backend tests workflow](.github/workflows/backend-tests.yml)
+runs the suite with Python 3.12 on pushes to `main` and pull requests targeting `main`.
+
+The [Frontend tests workflow](.github/workflows/frontend-tests.yml) runs the
+Angular tests, including chat reset at logout, source display, and rate-limit
+messages. You can run them from `frontend/customer-support-ui` with
+`npm.cmd test -- --watch=false` in PowerShell.
+
+## RAG evaluation
+
+The live evaluation sends 18 chat turns to the local backend. It checks
+expected facts and source documents for product and policy questions, follow-up
+questions, and answers that combine information from two documents. It also
+checks whether the assistant acknowledges missing information.
+
+The evaluator uses the running app with Ollama and a populated Chroma index.
+It reports pass or fail and elapsed time for each turn. The checks use patterns
+to match expected facts and phrases that acknowledge uncertainty. Review
+answers to the missing-information cases for unsupported claims that a pattern
+might miss.
+
+For a local evaluation, temporarily set `CHAT_RATE_LIMIT_PER_MINUTE=30` in
+`backend/.env`. From the project root, run:
+
+```powershell
+docker compose up -d backend
+Invoke-RestMethod -Uri 'http://localhost:8000/'
+```
+
+Once the health check succeeds, run:
+
+```powershell
+python -u backend/evals/evaluate_chat.py
+```
+
+Restore the previous rate limit afterward and run `docker compose up -d backend`
+again.
 
 ## Demo limitations
 
 The local demo uses SQLite, five-digit demo order IDs, process-local rate
 limits, non-streaming responses, and a manually refreshed knowledge index.
-The frontend includes Angular starter tests. The CI workflow currently
-covers the backend regression suite. Further coverage could include
-cross-user data isolation, guest conversation transfer, and rate limiting.
 
 ## Portfolio purpose
 
