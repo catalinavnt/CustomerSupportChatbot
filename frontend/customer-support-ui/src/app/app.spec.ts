@@ -6,6 +6,7 @@ import { provideRouter } from '@angular/router';
 
 import { App } from './app';
 import { Chat } from './chat/chat';
+import { API_BASE_URL } from './api-config';
 
 describe('Storefront', () => {
   beforeEach(async () => {
@@ -17,6 +18,7 @@ describe('Storefront', () => {
         provideRouter([]),
         provideHttpClient(),
         provideHttpClientTesting(),
+        { provide: API_BASE_URL, useValue: 'http://localhost:8000' },
       ],
     }).compileComponents();
   });

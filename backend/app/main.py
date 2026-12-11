@@ -45,9 +45,8 @@ load_dotenv()
 configure_logging()
 
 FRONTEND_URL = os.getenv(
-    "FRONTEND_URL",
-    "http://localhost:4200"
-)
+    "FRONTEND_URL", "http://localhost:4200"
+).strip().rstrip("/")
 
 app = FastAPI(
     title="AI Customer Support API"
@@ -58,10 +57,7 @@ app.add_middleware(RequestLoggingMiddleware)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:4200",
-        "http://127.0.0.1:4200",
-    ],
+    allow_origins=[FRONTEND_URL],
     allow_credentials=True,
     allow_methods=["GET", "POST"],
     allow_headers=["Content-Type", "Authorization"],

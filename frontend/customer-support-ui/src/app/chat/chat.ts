@@ -1,5 +1,13 @@
-import { Component, signal, OnInit } from '@angular/core';
+import {
+  afterRenderEffect,
+  Component,
+  ElementRef,
+  OnInit,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Subject, takeUntil } from 'rxjs';
 
 import { ChatService } from './chat.service';
 import { Message } from './message';
@@ -27,11 +35,29 @@ export class Chat implements OnInit {
 
   private readonly CONVERSATION_KEY = 'conversation_id';
   private readonly GUEST_SESSION_KEY = 'guest_session_id';
+  private readonly cancelChatRequests$ = new Subject<void>();
+  private readonly messageList = viewChild<ElementRef<HTMLDivElement>>('messageList');
 
   constructor(
     private chatService: ChatService,
     private authService:AuthService
-  ) {}
+  ) {
+      afterRenderEffect({
+      earlyRead: () => {
+        this.messages();
+        this.isLoading();
+
+        const list = this.messageList()?.nativeElement;
+        return list ? { list, bottom: list.scrollHeight } : null;
+      },
+      write: (target) => {
+        const position = target();
+        if (position) {
+          position.list.scrollTop = position.bottom;
+        }
+      },
+    });
+  }
 
   private getGuestSessionId(): string {
     let guestSessionId = sessionStorage.getItem(
@@ -64,6 +90,7 @@ export class Chat implements OnInit {
 
     this.chatService
       .getConversationMessages(conversationId)
+      .pipe(takeUntil(this.cancelChatRequests$))
       .subscribe({
         next: messages => {
           this.messages.set(messages);
@@ -116,6 +143,7 @@ export class Chat implements OnInit {
 
     this.chatService
       .sendMessage(text, this.conversationId(), guestSessionId)
+      .pipe(takeUntil(this.cancelChatRequests$))
       .subscribe({
         next: result => {
           this.conversationId.set(result.conversationId);
@@ -142,9 +170,11 @@ export class Chat implements OnInit {
             ...messages,
             {
               sender: 'bot',
-              text: error.status === 429
-                ? 'Too many messages. Please wait a minute before trying again.'
-                : 'Sorry, something went wrong.'
+              text: error.status === 401
+                ? 'Your session has expired. Please sign in again.'
+                : error.status === 429
+                  ? 'Too many messages. Please wait a minute before trying again.'
+                  : 'Sorry, something went wrong.'
             }
           ]);
 
@@ -154,6 +184,10 @@ export class Chat implements OnInit {
   }
 
   clearConversation() {
+    this.cancelChatRequests$.next();
+    this.isLoading.set(false);
+    this.userMessage.set('');
+
     this.messages.set([
       {
         sender: 'bot',

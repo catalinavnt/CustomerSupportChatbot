@@ -1,8 +1,9 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { Message } from './message';
 import { HttpClient } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
+import { API_BASE_URL } from '../api-config';
 
 interface ChatResponse {
   response: string;
@@ -20,7 +21,7 @@ export interface ChatResult {
 })
 export class ChatService {
 
-  private apiBaseUrl = 'http://localhost:8000';
+  private readonly apiBaseUrl = inject(API_BASE_URL);
   private apiUrl = `${this.apiBaseUrl}/chat`;
 
   constructor(

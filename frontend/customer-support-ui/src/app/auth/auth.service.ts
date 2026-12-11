@@ -1,6 +1,7 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, signal, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, tap } from 'rxjs';
+import { API_BASE_URL } from '../api-config';
 
 interface AuthResponse {
   access_token: string;
@@ -12,7 +13,7 @@ interface AuthResponse {
   providedIn: 'root'
 })
 export class AuthService {
-  private readonly apiUrl = 'http://localhost:8000/auth';
+  private readonly apiUrl = `${inject(API_BASE_URL)}/auth`;
   private readonly TOKEN_KEY = 'access_token';
   private readonly GUEST_SESSION_KEY = 'guest_session_id';
   private readonly CONVERSATION_KEY = 'conversation_id';

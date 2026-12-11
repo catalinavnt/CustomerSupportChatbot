@@ -6,6 +6,7 @@ import {
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { Chat } from './chat';
+import { API_BASE_URL } from '../api-config';
 
 describe('Chat', () => {
   let fixture: ComponentFixture<Chat>;
@@ -18,7 +19,11 @@ describe('Chat', () => {
 
     await TestBed.configureTestingModule({
       imports: [Chat],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: API_BASE_URL, useValue: 'http://localhost:8000' },
+      ],
     }).compileComponents();
 
     http = TestBed.inject(HttpTestingController);
